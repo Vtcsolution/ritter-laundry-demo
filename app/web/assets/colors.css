@@ -1,0 +1,44 @@
+/* Ritter Laundry's palette, read from ritterlaundry.com (their own CSS variables, same values).
+   Change a colour here and the whole demo follows. */
+:root {
+  /* page */
+  --background: oklch(98% .004 90);        /* warm off-white */
+  --foreground: oklch(16% .006 270);       /* ink text */
+  --card: oklch(100% 0 0);
+  --muted: oklch(95.5% .005 90);
+  --muted-foreground: oklch(50% .008 270);
+  --border: oklch(90% .006 90);
+
+  /* buttons */
+  --primary: oklch(18% .006 270);          /* dark ink button */
+  --primary-foreground: oklch(99% .002 90);
+
+  /* the brand's Tiffany blue */
+  --tiffany: oklch(82.5% .085 188.1);
+  --tiffany-deep: oklch(55% .09 189);
+  --tiffany-soft: oklch(96.5% .018 188.4);
+  --tiffany-ink: oklch(35% .06 189);
+  --ring: oklch(72% .09 188);
+
+  --danger: oklch(57.7% .245 27.325);
+
+  /* shape and depth */
+  --radius: 1rem;
+  --shadow-soft: 0 10px 30px -14px oklch(16% .006 270 / .25);
+  --shadow-card: 0 1px 2px oklch(16% .006 270 / .05), 0 12px 28px -20px oklch(16% .006 270 / .4);
+  --gradient-hero: linear-gradient(180deg, oklch(99% .008 188 / .3) 0%, oklch(94% .014 188 / .55) 100%);
+
+  /* type */
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Jost", "Tajawal", ui-sans-serif, system-ui, sans-serif;
+
+  /* only the chat window in tab 1 keeps the WhatsApp look */
+  --wa-header: #008069;
+  --wa-bg: #efeae2;
+  --wa-in: #ffffff;
+  --wa-out: #d9fdd3;
+  --wa-text: #111b21;
+  --wa-meta: #667781;
+  --wa-tick: #53bdeb;
+  --wa-send: #00a884;
+}
