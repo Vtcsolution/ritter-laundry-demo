@@ -2,7 +2,7 @@
 
 import json
 import secrets
-from datetime import timedelta
+from datetime import timedelta, timezone
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
@@ -41,9 +41,15 @@ def say(db: Session, visitor: str, role: str, text: str, kind: str = "text", dat
     return m
 
 
+def _stamp(dt) -> str:  # noqa: ANN001
+    if dt is None:
+        return ""
+    return (dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)).isoformat(timespec="seconds")
+
+
 def message_json(m: Message) -> dict:
     return {"id": m.id, "from": "me" if m.role == "customer" else "them", "kind": m.kind, "text": m.text,
-            "data": json.loads(m.data) if m.data else None, "at": m.created_at.isoformat(timespec="seconds") if m.created_at else ""}
+            "data": json.loads(m.data) if m.data else None, "at": _stamp(m.created_at)}
 
 
 def loyalty(db: Session, visitor: str) -> dict:
@@ -96,7 +102,7 @@ def _stamps(orders_done: int) -> int:
 def dashboard(db: Session, visitor: str) -> dict:
     mine = loyalty(db, visitor)["done"]
     rows = list(db.scalars(select(Order).where(or_(Order.visitor == "", Order.visitor == visitor)).order_by(Order.visitor.desc(), Order.id.desc()).limit(60)))
-    rows.sort(key=lambda o: (o.visitor != visitor, -o.id))
+    rows.sort(key=lambda o: (o.visitor == "", o.id if o.visitor == "" else -o.id))
     orders = [{**order_card(o), "phone": o.phone, "source": o.source, "yours": o.visitor == visitor and bool(visitor),
                "loyalty": _stamps(mine if o.visitor == visitor and visitor else o.loyalty)}
               for o in rows]

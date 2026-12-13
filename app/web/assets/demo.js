@@ -52,6 +52,11 @@ function clock(iso) {
   const d = iso ? new Date(iso) : new Date();
   return isNaN(d) ? "" : d.toLocaleTimeString(lang === "ar" ? "ar-AE" : "en-GB", { hour: "2-digit", minute: "2-digit" });
 }
+function when(day, slot) {
+  const d = new Date(`${day}T12:00:00`);
+  const words = isNaN(d) ? day : d.toLocaleDateString(lang === "ar" ? "ar-AE" : "en-GB", { weekday: "short", day: "numeric", month: "short" });
+  return `${words}, ${slot}`;
+}
 function lastId() { return messages.reduce((a, m) => (typeof m.id === "number" && m.id > a ? m.id : a), 0); }
 
 // ---------------------------------------------------------------- words on the page
@@ -96,7 +101,7 @@ function draw(m) {
   if (m.kind === "booked") {
     const c = el("div", "cardmsg"), h = el("div", "ch");
     h.append(icon("check"), el("span", "", tr("Pickup booked")), el("span", "ref", d.ref));
-    c.append(h, rows([["Name", d.name], ["Area", d.area], ["Address", d.address], ["When", `${d.day}  ${d.slot}`], ["Items", d.items],
+    c.append(h, rows([["Name", d.name], ["Area", d.area], ["Address", d.address], ["When", when(d.day, d.slot)], ["Items", d.items],
       ["Express", EXPRESS[d.express] && tr(EXPRESS[d.express])], ["Pickup", fee(d.pickup_fee)], ["Estimated total", `AED ${d.total}`]]),
       el("p", "foot", tr("The final total is confirmed when the items are weighed or counted.")));
     return c;
@@ -178,7 +183,7 @@ function renderState() {
   line.replaceChildren();
   if (o) {
     const b = el("b", "", `${tr("Order")} ${o.ref}`);
-    line.append(b, el("span", "", o.area), el("span", "", `${o.day}  ${o.slot}`), el("span", "", `AED ${o.total}`), el("span", `pill ${o.status}`, tr(STATUS[o.status])));
+    line.append(b, el("span", "", o.area), el("span", "", when(o.day, o.slot)), el("span", "", `AED ${o.total}`), el("span", `pill ${o.status}`, tr(STATUS[o.status])));
   }
   const open = o && o.status !== "delivered";
   $("next").textContent = tr(open ? "Simulate next step" : "Create a sample order");
@@ -222,7 +227,7 @@ function renderDashboard() {
     cust.append(el("span", "sub2", o.area));
     const items = el("td", "c-items", o.items);
     if (EXPRESS[o.express]) items.append(el("span", "sub2", tr(EXPRESS[o.express])));
-    const pickup = el("td", "c-pickup", `${o.day}  ${o.slot}`);
+    const pickup = el("td", "c-pickup", when(o.day, o.slot));
     if (o.source === "voice") pickup.append(el("span", "sub2", tr("by voice")));
     const loy = el("td", "c-loy"), dots = el("span", "loy");
     for (let i = 1; i <= board.every; i++) dots.append(el("i", i <= o.loyalty ? "on" : ""));
@@ -372,5 +377,5 @@ wire($("w-say"), $("w-text"));
   try { await start(); } catch { greeting = ""; }
   loadDashboard();
   if (plan === "premium") checkVoice();
-  if (qs.get("widget") === "open") $("w-panel").hidden = false;
+  if (qs.get("widget") === "open") { $("w-panel").hidden = false; $("w-msgs").scrollTop = $("w-msgs").scrollHeight; }
 })();
