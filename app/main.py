@@ -184,6 +184,13 @@ def voice_start(body: CallIn, request: Request) -> dict:
         return voice.start_call(db, _known(body.visitor), client_ip(request))
 
 
+@app.post("/voice/failed")
+def voice_failed(body: CallIn) -> dict:
+    """The browser says the call never connected: the visitor gets their call back."""
+    with session() as db:
+        return {"ok": voice.refund(db, _known(body.visitor))}
+
+
 @app.get("/voice/allowed")
 def voice_allowed(visitor: str, request: Request) -> dict:
     with session() as db:

@@ -8,7 +8,7 @@ const RETELL_SDK = "https://cdn.jsdelivr.net/npm/retell-client-js-sdk@3.0.4/+esm
 let lang = (qs.get("lang") || localStorage.getItem("ritter-lang")) === "ar" ? "ar" : "en";
 let plan = PLANS.includes(qs.get("tab")) ? qs.get("tab") : "basic";
 let visitor = qs.get("v") || localStorage.getItem("ritter-visitor") || "";
-let cfg = {}, intro = "", greeting = "", messages = [], state = null, busy = false, call = null, callTimer = null;
+let cfg = {}, intro = "", greeting = "", messages = [], state = null, busy = false, call = null, callTimer = null, wasLive = false;
 
 const tr = (t) => (lang === "ar" && AR[t]) || t;
 const STATUS = { booked: "Pickup booked", picked_up: "Picked up", washing: "Washing", ready: "Ready", out_for_delivery: "Out for delivery", delivered: "Delivered" };
@@ -274,8 +274,15 @@ async function ended() {
   call = null;
   button.classList.remove("end");
   button.disabled = false;
+  button.textContent = tr("Start the call");
+  if (!wasLive) {   // it never connected: not counted, the button stays
+    try { await api("/voice/failed", { visitor }); } catch { /* the limit check below decides */ }
+    if (!callState.classList.contains("bad")) sayCall("The call could not start. Check the microphone and try again.", true);
+    return checkVoice();
+  }
+  wasLive = false;
   if (!callState.classList.contains("bad")) sayCall("Call ended. Thank you.");
-  showForm("limit");
+  checkVoice();
   await new Promise((r) => setTimeout(r, 1500));   // a booking made on the call shows in the chat and the dashboard
   try { take(await api(`/chat/messages?visitor=${encodeURIComponent(visitor)}&after=${lastId()}`)); } catch { /* next refresh */ }
   renderChat(); renderState(); loadDashboard();
@@ -291,6 +298,7 @@ async function startCall() {
     if (c.reason === "error") return sayCall("The call could not start. Check the microphone and try again.", true);
     return showForm(c.reason);
   }
+  wasLive = false;
   try {
     const { RetellClient } = await import(RETELL_SDK);
     const client = new RetellClient({ key: c.public_key });
@@ -302,6 +310,7 @@ async function startCall() {
       hooks: {
         onStatus: (s) => {
           if (s !== "live") return;
+          wasLive = true;
           button.classList.add("end"); button.textContent = tr("End the call"); button.disabled = false;
           callState.replaceChildren(el("i", "pulse"), document.createTextNode(` ${tr("You are on the call. Just talk.")}`));
         },

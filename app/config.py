@@ -34,6 +34,7 @@ class Settings:
     retell_public_key: str
     retell_model: str
     voice_languages: list[str]
+    voice_calls_per_visitor_per_day: int
     voice_calls_per_address_per_day: int
     # who the demo is for: greeted by name in the chat and on the call
     client_name: str
@@ -57,6 +58,7 @@ def settings() -> Settings:
         retell_public_key=_get("RETELL_PUBLIC_KEY"),
         retell_model=_get("RETELL_MODEL", "gpt-4.1"),
         voice_languages=[x.strip() for x in _get("VOICE_LANGUAGES", "en-US").split(",") if x.strip()],
+        voice_calls_per_visitor_per_day=_int("VOICE_CALLS_PER_VISITOR_PER_DAY", 1),
         voice_calls_per_address_per_day=_int("VOICE_CALLS_PER_ADDRESS_PER_DAY", 5),
         client_name=_get("CLIENT_NAME", "Mr Ritter"),
         client_name_ar=_get("CLIENT_NAME_AR", "السيد ريتر"),

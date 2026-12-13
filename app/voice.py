@@ -6,8 +6,9 @@ The agent's ids are kept in the database, so nothing has to be copied into .env.
 """
 
 import sys
+from datetime import datetime, timezone
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from . import laundry as L
@@ -19,7 +20,7 @@ from .retell import Platform
 from .tools import definitions
 
 MAX_CALL_MS = 2 * 60 * 1000      # a demo call ends by itself after two minutes
-CALLS_PER_VISITOR_PER_DAY = 1
+REFUND_SECONDS = 25                # a call that fails this soon after its start is not counted
 
 
 def stored(db: Session, key: str) -> str:
@@ -118,7 +119,7 @@ def calls_today(db: Session, visitor: str, address: str) -> tuple[int, int]:
 
 def allowed(db: Session, visitor: str, address: str) -> bool:
     mine, here = calls_today(db, visitor, address)
-    return mine < CALLS_PER_VISITOR_PER_DAY and here < settings().voice_calls_per_address_per_day
+    return mine < settings().voice_calls_per_visitor_per_day and here < settings().voice_calls_per_address_per_day
 
 
 def start_call(db: Session, visitor: str, address: str) -> dict:
@@ -133,7 +134,28 @@ def start_call(db: Session, visitor: str, address: str) -> dict:
             "variables": {"now": at.strftime("%A %d %B %Y, %H:%M"), "today": at.date().isoformat()}, "metadata": {"visitor": visitor}}
 
 
+def refund(db: Session, visitor: str) -> bool:
+    """A call that never connected (no microphone, a network error) gives the visitor their call back."""
+    row = db.scalar(select(VoiceCall).where(VoiceCall.visitor == visitor).order_by(VoiceCall.id.desc()))
+    if row is None or row.created_at is None:
+        return False
+    made = row.created_at if row.created_at.tzinfo else row.created_at.replace(tzinfo=timezone.utc)
+    if (datetime.now(timezone.utc) - made).total_seconds() > REFUND_SECONDS:
+        return False
+    db.delete(row)
+    return True
+
+
+def reset_today() -> int:
+    """Forget today's calls, so everyone can call again (for testing):  python -m app.voice reset"""
+    with session() as db:
+        return db.execute(delete(VoiceCall).where(VoiceCall.day == L.now().date().isoformat())).rowcount
+
+
 def main() -> int:
+    if sys.argv[1:] == ["reset"]:
+        print(f"Calls forgotten: {reset_today()}. Everyone can call again today.")
+        return 0
     try:
         print(f"Voice agent ready: {setup_agent()}")
     except Exception as exc:  # noqa: BLE001

@@ -264,6 +264,10 @@ def test_one_call_a_day_then_the_request_a_call_form(client):
     assert first["ok"] and first["agent_id"] == "agent_123" and first["max_seconds"] == 120 and first["metadata"] == {"visitor": v}
     assert client.post("/voice/start", json={"visitor": v}).json() == {"ok": False, "reason": "limit"}
     assert client.get(f"/voice/allowed?visitor={v}").json() == {"on": True, "allowed": False}
+    assert client.post("/voice/failed", json={"visitor": v}).json() == {"ok": True}      # it never connected: the call is given back
+    assert client.get(f"/voice/allowed?visitor={v}").json() == {"on": True, "allowed": True}
+    assert client.post("/voice/start", json={"visitor": v}).json()["ok"]
+    assert voice.reset_today() == 1 and client.get(f"/voice/allowed?visitor={v}").json()["allowed"] is True
     r = client.post("/api/call-request", json={"visitor": v, "name": "Sara", "phone": "0501234567", "when": "after 5pm"})
     assert r.json() == {"ok": True}
     lead = client.get(f"/api/dashboard?visitor={v}").json()["leads"][0]
