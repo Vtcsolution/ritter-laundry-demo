@@ -8,7 +8,7 @@ const RETELL_SDK = "https://cdn.jsdelivr.net/npm/retell-client-js-sdk@3.0.4/+esm
 let lang = (qs.get("lang") || localStorage.getItem("ritter-lang")) === "ar" ? "ar" : "en";
 let plan = PLANS.includes(qs.get("tab")) ? qs.get("tab") : "basic";
 let visitor = qs.get("v") || localStorage.getItem("ritter-visitor") || "";
-let cfg = {}, greeting = "", messages = [], state = null, busy = false, call = null, callTimer = null;
+let cfg = {}, intro = "", greeting = "", messages = [], state = null, busy = false, call = null, callTimer = null;
 
 const tr = (t) => (lang === "ar" && AR[t]) || t;
 const STATUS = { booked: "Pickup booked", picked_up: "Picked up", washing: "Washing", ready: "Ready", out_for_delivery: "Out for delivery", delivered: "Delivered" };
@@ -132,6 +132,7 @@ function draw(m) {
 function renderChat() {
   for (const box of [$("msgs"), $("w-msgs")]) {
     const nodes = [el("div", "day", tr("Today"))];
+    if (intro) nodes.push(draw({ from: "them", kind: "text", text: intro, at: "" }));
     if (greeting) nodes.push(draw({ from: "them", kind: "text", text: greeting, at: "" }));
     for (const m of messages) nodes.push(draw(m));
     if (busy) { const t = el("div", "bubble them typing"); t.append(el("i"), el("i"), el("i")); nodes.push(t); }
@@ -170,6 +171,7 @@ async function start() {
   visitor = d.visitor;
   localStorage.setItem("ritter-visitor", visitor);
   greeting = d.greeting;
+  intro = d.intro || "";
   messages = [];
   take(d);
   renderChat(); renderState();

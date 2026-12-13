@@ -1,11 +1,29 @@
 """What the agents are told: one set of facts, written once, for the chat agent and the voice agent."""
 
 from . import laundry as L
+from .config import settings
 
 GREETING = {
     "en": f"Hello, this is {L.SHORT}. I can share prices and book a pickup for you, any time. How can I help?",
     "ar": "مرحباً، معك مغسلة ريتر. يمكنني إخبارك بالأسعار وحجز موعد استلام في أي وقت. كيف أساعدك؟",
 }
+def intro(lang: str) -> str:
+    """The first line of the chat: a hello to the client by name. Empty when no name is set."""
+    s = settings()
+    if lang == "ar":
+        name = s.client_name_ar or s.client_name
+        return f"مرحباً {name}، أعددنا هذا العرض التجريبي لك. من هنا اكتب كأنك أحد عملائك، وسيرد مساعدنا الذكي باسم مغسلة ريتر." if name else ""
+    return (f"Hi {s.client_name}, we created this demo for you. From here, write like one of your customers and our AI will answer as {L.SHORT}."
+            if s.client_name else "")
+
+
+def voice_begin() -> str:
+    """What the call agent says first: the hello to the client, then the front desk takes over."""
+    name = settings().client_name
+    hello = f"Hi {name}. We created this demo for you. I am your AI call agent, and from now on I will answer like your laundry front desk. " if name else ""
+    return f"{hello}Thank you for calling {L.SHORT}. How can I help you today?"
+
+
 OFFLINE = {
     "en": "Thanks for your message. The AI is not switched on yet in this demo. Our team will reply here shortly.",
     "ar": "شكراً لرسالتك. المساعد الذكي غير مفعّل بعد في هذا العرض. سيرد عليك فريقنا هنا قريباً.",
@@ -81,9 +99,6 @@ Ask, one question at a time: 1) the type of business and its name, 2) the weekly
 {orders}"""
 
 
-VOICE_BEGIN = f"Thank you for calling {L.SHORT}. How can I help you today?"
-
-
 def voice_prompt() -> str:
     return f"""You are the phone receptionist at {L.NAME}, a laundry in Jebel Ali, Dubai. You are an AI assistant; say so plainly if asked.
 
@@ -95,6 +110,7 @@ def voice_prompt() -> str:
 - Say prices as "eight dirhams per kilo". Say times the way people do: "tomorrow between ten and twelve".
 - If you did not catch something, ask again. Never guess a name, a number or a time.
 - This is a short demo call of about two minutes. Be efficient.
+- The caller is trying this demo. You already said hello to them by name; after that, treat them as a normal customer of the laundry.
 
 {facts()}
 ## What you can do

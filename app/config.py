@@ -35,6 +35,9 @@ class Settings:
     retell_model: str
     voice_languages: list[str]
     voice_calls_per_address_per_day: int
+    # who the demo is for: greeted by name in the chat and on the call
+    client_name: str
+    client_name_ar: str
     # footer
     greatodeal_whatsapp: str
     greatodeal_url: str
@@ -55,6 +58,8 @@ def settings() -> Settings:
         retell_model=_get("RETELL_MODEL", "gpt-4.1"),
         voice_languages=[x.strip() for x in _get("VOICE_LANGUAGES", "en-US").split(",") if x.strip()],
         voice_calls_per_address_per_day=_int("VOICE_CALLS_PER_ADDRESS_PER_DAY", 5),
+        client_name=_get("CLIENT_NAME", "Mr Ritter"),
+        client_name_ar=_get("CLIENT_NAME_AR", "السيد ريتر"),
         greatodeal_whatsapp="".join(ch for ch in _get("GREATODEAL_WHATSAPP") if ch.isdigit()),
         greatodeal_url=_get("GREATODEAL_URL", "https://greatodeal.tech"),
     )

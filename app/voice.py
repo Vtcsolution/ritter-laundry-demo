@@ -56,7 +56,7 @@ def llm_body() -> dict:
     return {
         "model_config": {"type": "cascading", "primary": {"model": settings().retell_model}, "temperature": 0},
         "start_speaker": "agent",
-        "begin_message": prompts.VOICE_BEGIN,
+        "begin_message": prompts.voice_begin(),
         "general_prompt": prompts.voice_prompt(),
         "general_tools": tools(),
     }

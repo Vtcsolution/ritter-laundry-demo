@@ -128,7 +128,7 @@ def chat_start(body: StartIn, request: Request) -> dict:
     if visitor != body.visitor and not start_limit.ok(client_ip(request)):
         raise HTTPException(status_code=429, detail="Too many new chats from here. Try again in an hour.")
     with session() as db:
-        return {"visitor": visitor, "greeting": prompts.GREETING[_lang(body.lang)], "messages": _messages(db, visitor), "state": orders.state(db, visitor)}
+        return {"visitor": visitor, "intro": prompts.intro(_lang(body.lang)), "greeting": prompts.GREETING[_lang(body.lang)], "messages": _messages(db, visitor), "state": orders.state(db, visitor)}
 
 
 @app.post("/chat/send")

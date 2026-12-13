@@ -134,6 +134,7 @@ def test_every_line_on_the_page_has_arabic():
 def test_a_new_visitor_is_greeted_in_their_language(client):
     en, ar = visitor_of(client), visitor_of(client, "ar")
     assert en["visitor"] != ar["visitor"] and "Ritter" in en["greeting"] and "ريتر" in ar["greeting"]
+    assert en["intro"].startswith("Hi Mr Ritter, we created this demo for you") and ar["intro"].startswith("مرحباً السيد ريتر")
     assert en["state"]["loyalty"]["stamps"] == 4 and en["state"]["order"] is None
 
 
@@ -277,6 +278,7 @@ def test_the_agent_sent_to_the_voice_platform_stops_at_two_minutes(client):
     names = [t["name"] for t in voice.tools()]
     assert names == ["end_call", "quote", "pickup_slots", "book_pickup", "commercial_lead"]
     assert voice.tools()[1]["url"] == "https://demo.test/voice/tools/quote"
+    assert voice.llm_body()["begin_message"].startswith("Hi Mr Ritter. We created this demo for you.") and "Thank you for calling" in voice.llm_body()["begin_message"]
     assert "{{now}}" in voice.llm_body()["general_prompt"] and "AED 8" in voice.llm_body()["general_prompt"]
 
 
