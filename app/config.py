@@ -26,6 +26,8 @@ class Settings:
     # chat agent
     anthropic_api_key: str
     chat_model: str
+    openai_api_key: str
+    openai_model: str
     ai_replies_per_day: int
     # voice platform
     retell_api_key: str
@@ -45,6 +47,8 @@ def settings() -> Settings:
         public_base_url=_get("PUBLIC_BASE_URL").rstrip("/"),
         anthropic_api_key=_get("ANTHROPIC_API_KEY"),
         chat_model=_get("CHAT_MODEL", "claude-opus-5-5"),
+        openai_api_key=_get("OPENAI_API_KEY"),
+        openai_model=_get("OPENAI_MODEL", "gpt-4.1"),
         ai_replies_per_day=_int("AI_REPLIES_PER_DAY", 2000),
         retell_api_key=_get("RETELL_API_KEY"),
         retell_public_key=_get("RETELL_PUBLIC_KEY"),

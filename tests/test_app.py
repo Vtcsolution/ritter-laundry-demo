@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 def client(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{(tmp_path / 'test.db').as_posix()}")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    monkeypatch.setenv("OPENAI_API_KEY", "")
     monkeypatch.setenv("RETELL_API_KEY", "test-key")
     monkeypatch.setenv("RETELL_PUBLIC_KEY", "public-key")
     monkeypatch.setenv("PUBLIC_BASE_URL", "https://demo.test")
@@ -294,3 +295,32 @@ def test_voice_tools_need_the_platform_signature(client):
     assert board["orders"][0]["source"] == "voice" and board["orders"][0]["yours"]
     cards = client.get(f"/chat/messages?visitor={v}").json()["messages"]
     assert cards[-1]["kind"] == "booked" and cards[-1]["data"]["ref"] == ok["reference"]
+
+
+# ------------------------------------------------------------------ an OpenAI key in place of the Anthropic one
+
+def test_the_same_chat_runs_on_an_openai_key(client, monkeypatch):
+    from app import chat
+    from app.db import session
+    from app.openai_chat import OpenAIChat
+
+    sent = []
+
+    def post(body):
+        sent.append(body)
+        if len(sent) == 1:
+            return {"choices": [{"message": {"content": None, "tool_calls": [
+                {"id": "call_1", "type": "function", "function": {"name": "book_pickup", "arguments": json.dumps(booking())}}]}}]}
+        return {"choices": [{"message": {"content": "Booked. See the card."}}]}
+
+    v = visitor_of(client)["visitor"]
+    with session() as db:
+        new = chat.send(db, v, "Book a pickup", "basic", "en", client=OpenAIChat("sk-test", "gpt-4.1", post=post))
+        assert [(m.role, m.kind) for m in new] == [("customer", "text"), ("ai", "text"), ("system", "booked")] and new[1].text == "Booked. See the card."
+    first, second = sent
+    assert first["model"] == "gpt-4.1" and first["messages"][0]["role"] == "system" and "AED 8" in first["messages"][0]["content"]
+    assert first["tools"][0]["type"] == "function" and {t["function"]["name"] for t in first["tools"]} == {"quote", "pickup_slots", "book_pickup"}
+    assert second["messages"][-2]["tool_calls"][0]["id"] == "call_1" and second["messages"][-1]["role"] == "tool"
+    assert json.loads(second["messages"][-1]["content"])["ok"] is True
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    assert client.get("/api/config").json()["ai_on"] is True and isinstance(chat._client(), OpenAIChat)

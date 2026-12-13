@@ -100,7 +100,7 @@ def config() -> dict:
     s = settings()
     with session() as db:
         voice_on = voice.ready(db)
-    return {"name": laundry.NAME, "short": laundry.SHORT, "phone": laundry.PHONE, "logo": LOGO, "ai_on": bool(s.anthropic_api_key),
+    return {"name": laundry.NAME, "short": laundry.SHORT, "phone": laundry.PHONE, "logo": LOGO, "ai_on": chat.ai_on(),
             "voice_on": voice_on, "voice_seconds": voice.MAX_CALL_MS // 1000,
             "greatodeal": {"whatsapp": s.greatodeal_whatsapp, "url": s.greatodeal_url}}
 

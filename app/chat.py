@@ -46,10 +46,20 @@ def _tools(plan: str) -> list[dict]:
             for t in definitions(plan)]
 
 
-def _client():
-    import anthropic
+def ai_on() -> bool:
+    return bool(settings().anthropic_api_key or settings().openai_api_key)
 
-    return anthropic.Anthropic(api_key=settings().anthropic_api_key, max_retries=2, timeout=60)
+
+def _client():
+    """The Anthropic key when there is one, otherwise the OpenAI key."""
+    s = settings()
+    if s.anthropic_api_key:
+        import anthropic
+
+        return anthropic.Anthropic(api_key=s.anthropic_api_key, max_retries=2, timeout=60)
+    from .openai_chat import OpenAIChat
+
+    return OpenAIChat(s.openai_api_key, s.openai_model)
 
 
 def _orders_note(db: Session, visitor: str) -> str:
@@ -100,7 +110,7 @@ def send(db: Session, visitor: str, text: str, plan: str = "basic", lang: str = 
     plan = plan if plan in PLANS else "basic"
     lang = lang if lang in prompts.GREETING else "en"
     out = [say(db, visitor, "customer", text.strip()[:MAX_TEXT])]
-    if (not settings().anthropic_api_key and client is None) or replies_today(db) >= settings().ai_replies_per_day:
+    if (not ai_on() and client is None) or replies_today(db) >= settings().ai_replies_per_day:
         return out + [say(db, visitor, "ai", prompts.OFFLINE[lang], "notice")]
     ctx = Ctx(visitor=visitor, channel="chat", lang=lang)
     try:
