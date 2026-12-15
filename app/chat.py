@@ -18,7 +18,7 @@ from .orders import STATUS_WORDS, loyalty, say
 from .tools import Ctx, definitions, run
 
 log = logging.getLogger("chat")
-HISTORY = 30          # messages the agent reads back
+HISTORY = 14          # messages the agent reads back
 MAX_STEPS = 6         # tool rounds per customer message
 MAX_TEXT = 600        # characters in one customer message
 PLANS = ("basic", "standard", "premium")
@@ -79,7 +79,7 @@ def think(db: Session, visitor: str, plan: str, lang: str, ctx: Ctx, client=None
     client = client or _client()
     words = ""
     for _ in range(MAX_STEPS):
-        r = client.messages.create(model=settings().chat_model, max_tokens=800, system=system, tools=_tools(plan), messages=messages)
+        r = client.messages.create(model=settings().chat_model, max_tokens=500, system=system, tools=_tools(plan), messages=messages)
         content, calls = [], []
         for block in r.content:
             if block.type == "text":
